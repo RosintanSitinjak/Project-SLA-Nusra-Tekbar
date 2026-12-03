@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   Search,
@@ -11,6 +11,7 @@ import {
   FileUp,
   ArrowRight,
   Calendar,
+  Trash2,
 } from 'lucide-vue-next'
 import {
   checkRegistrationStatus,
@@ -28,9 +29,24 @@ const searched = ref(false)
 const result = ref(null)
 const errorMsg = ref('')
 
-// State untuk perbaikan dokumen bila status = Perlu Perbaikan
+// State untuk perbaikan 4 dokumen bila status = Perlu Perbaikan
+const fixDocFields = [
+  { key: 'kk', label: 'Kartu Keluarga (KK)' },
+  { key: 'akta', label: 'Akta Kelahiran' },
+  { key: 'rapor', label: 'Rapor / Ijazah Terakhir' },
+  { key: 'foto', label: 'Pas Foto Calon Murid' },
+]
+const pendingFixDocs = reactive({})
+const compressingFixKey = ref('')
 const uploadingFix = ref(false)
 const fixSuccess = ref(false)
+const fixSuccessLabels = ref('')
+
+const pendingFixCount = computed(() => Object.keys(pendingFixDocs).length)
+
+function resetPendingFixDocs() {
+  Object.keys(pendingFixDocs).forEach((k) => delete pendingFixDocs[k])
+}
 
 function formatDate(iso) {
   if (!iso) return '-'
@@ -58,6 +74,8 @@ async function handleSearch() {
   queryNumber.value = code.toUpperCase()
   errorMsg.value = ''
   fixSuccess.value = false
+  fixSuccessLabels.value = ''
+  resetPendingFixDocs()
   loading.value = true
   searched.value = true
   try {
@@ -70,28 +88,53 @@ async function handleSearch() {
   }
 }
 
-async function handleFixUpload(event) {
+async function handleSelectFixFile(docKey, event) {
   const file = event.target.files?.[0]
-  if (!file || !result.value) return
-  uploadingFix.value = true
+  if (!file) return
+  compressingFixKey.value = docKey
+  errorMsg.value = ''
   try {
     const compressed = await compressImageFile(file, { maxWidth: 960, quality: 0.7 })
-    const targetKey = result.value.missing_docs?.[0] || 'rapor'
-    await resubmitApplicantDocuments(result.value.registration_number, {
-      [targetKey]: {
-        name: compressed.name,
-        sizeKb: compressed.sizeKb,
-        uploaded: true,
-        preview: compressed.preview,
-      },
-    })
+    pendingFixDocs[docKey] = {
+      name: compressed.name,
+      sizeKb: compressed.sizeKb,
+      originalSizeKb: compressed.originalSizeKb,
+      uploaded: true,
+      preview: compressed.preview,
+    }
+  } catch (err) {
+    errorMsg.value = err.message || 'Gagal memproses file berkas perbaikan.'
+  } finally {
+    compressingFixKey.value = ''
+    event.target.value = ''
+  }
+}
+
+function removePendingFixFile(docKey) {
+  delete pendingFixDocs[docKey]
+}
+
+async function handleSubmitFixDocs() {
+  if (!result.value || pendingFixCount.value === 0) return
+  uploadingFix.value = true
+  errorMsg.value = ''
+  try {
+    const payload = JSON.parse(JSON.stringify(pendingFixDocs))
+    const labels = fixDocFields
+      .filter((f) => Boolean(payload[f.key]))
+      .map((f) => f.label)
+      .join(', ')
+
+    await resubmitApplicantDocuments(result.value.registration_number, payload)
+    resetPendingFixDocs()
+    fixSuccessLabels.value = labels
     fixSuccess.value = true
     result.value = await checkRegistrationStatus(
       result.value.registration_number,
       queryBirthDate.value
     )
   } catch (err) {
-    errorMsg.value = err.message || 'Gagal mengunggah dokumen perbaikan.'
+    errorMsg.value = err.message || 'Gagal mengirim berkas perbaikan.'
   } finally {
     uploadingFix.value = false
   }
@@ -282,35 +325,118 @@ onMounted(() => {
         <!-- Notifikasi sukses unggah perbaikan -->
         <div
           v-if="fixSuccess"
-          class="bg-teal-50 border border-teal-200 text-teal-900 rounded-xl p-4 text-sm font-semibold flex items-center gap-2"
+          class="bg-teal-50 border border-teal-200 text-teal-900 rounded-xl p-4 text-sm font-semibold flex items-start gap-2.5"
         >
-          <CheckCircle2 class="w-5 h-5 text-teal-700 shrink-0" />
-          <span>Dokumen perbaikan berhasil dikirim! Status kembali ke "Data Diterima" untuk diperiksa ulang staf TU.</span>
+          <CheckCircle2 class="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+          <span>
+            Berkas perbaikan
+            <strong v-if="fixSuccessLabels">({{ fixSuccessLabels }})</strong>
+            berhasil dikirim! Status kembali ke "Data Diterima" untuk diperiksa ulang oleh Staf TU.
+          </span>
         </div>
 
-        <!-- Tombol Unggah Ulang jika status = Perlu Perbaikan -->
+        <!-- 4 Slot Unggah Ulang Terpisah jika status = Perlu Perbaikan (Aman Privasi: tanpa membuka foto lama) -->
         <div
           v-if="result.status === 'Perlu Perbaikan'"
-          class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3"
+          class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4"
         >
-          <h3 class="font-extrabold text-sm text-navy-900">
-            Lengkapi Dokumen yang Diminta di Sini:
-          </h3>
-          <p class="text-xs text-slate-600">
-            Pilih foto dokumen yang diminta pada catatan TU di atas. Foto otomatis dikompres agar ringan diunggah.
-          </p>
-          <label
-            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-5 py-3 sm:py-2.5 rounded-xl cursor-pointer transition"
-          >
-            <FileUp class="w-4 h-4" />
-            <span>{{ uploadingFix ? 'Mengunggah...' : 'Unggah Dokumen Perbaikan' }}</span>
-            <input
-              type="file"
-              accept="image/*,.pdf"
-              class="hidden"
-              @change="handleFixUpload"
-            />
-          </label>
+          <div class="space-y-1">
+            <h3 class="font-extrabold text-sm sm:text-base text-navy-900">
+              Unggah Ulang Berkas yang Diminta TU
+            </h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Cukup unggah <strong>berkas yang disebut pada Catatan Staf TU</strong> di atas (berkas lain yang sudah benar tidak perlu diunggah ulang). Demi privasi, foto berkas lama tidak ditampilkan di halaman publik ini.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div
+              v-for="doc in fixDocFields"
+              :key="doc.key"
+              :class="[
+                'rounded-xl border p-3.5 bg-white space-y-2.5 transition',
+                pendingFixDocs[doc.key] ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200',
+              ]"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-extrabold text-navy-900">
+                  {{ doc.label }}
+                </span>
+                <span
+                  v-if="pendingFixDocs[doc.key]"
+                  class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0"
+                >
+                  Siap ({{ pendingFixDocs[doc.key].sizeKb }} KB)
+                </span>
+              </div>
+
+              <div
+                v-if="pendingFixDocs[doc.key]"
+                class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-lg p-2 text-xs"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <img
+                    v-if="pendingFixDocs[doc.key].preview"
+                    :src="pendingFixDocs[doc.key].preview"
+                    alt="Pratinjau berkas baru"
+                    class="w-9 h-9 rounded object-cover border border-slate-200 shrink-0"
+                  />
+                  <span class="font-semibold text-slate-700 truncate">
+                    {{ pendingFixDocs[doc.key].name }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  @click="removePendingFixFile(doc.key)"
+                  class="text-rose-600 hover:bg-rose-50 p-1 rounded cursor-pointer shrink-0"
+                  title="Batalkan file ini"
+                >
+                  <Trash2 class="w-4 h-4" />
+                </button>
+              </div>
+
+              <label
+                v-else
+                class="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-navy-900 px-3 py-2 rounded-lg cursor-pointer transition"
+              >
+                <FileUp class="w-3.5 h-3.5 text-teal-700" />
+                <span>
+                  {{ compressingFixKey === doc.key ? 'Mengompres...' : 'Pilih File Pengganti' }}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  class="hidden"
+                  @change="handleSelectFixFile(doc.key, $event)"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">
+              {{
+                pendingFixCount > 0
+                  ? `${pendingFixCount} berkas pengganti siap dikirim ke Staf TU.`
+                  : 'Pilih minimal 1 berkas yang diminta TU terlebih dahulu.'
+              }}
+            </span>
+            <button
+              type="button"
+              :disabled="uploadingFix || pendingFixCount === 0"
+              @click="handleSubmitFixDocs"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm px-5 py-3 sm:py-2.5 rounded-xl transition cursor-pointer"
+            >
+              <FileUp class="w-4 h-4 text-amber-400" />
+              <span>
+                {{
+                  uploadingFix
+                    ? 'Mengirim Berkas...'
+                    : `Kirim Berkas Perbaikan${pendingFixCount > 0 ? ` (${pendingFixCount})` : ''}`
+                }}
+              </span>
+            </button>
+          </div>
         </div>
 
         <!-- Garis Waktu Sederhana (Responsif Rapi di HP maupun Desktop) -->

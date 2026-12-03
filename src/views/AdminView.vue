@@ -64,6 +64,7 @@ const statusFilter = ref('Semua')
 const jenjangFilter = ref('Semua')
 const searchQuery = ref('')
 const selectedApplicant = ref(null)
+const previewDoc = ref(null)
 const verifyStatus = ref('Terverifikasi')
 const verifyNote = ref('')
 const savingVerify = ref(false)
@@ -1750,12 +1751,19 @@ onMounted(async () => {
                     {{ doc?.uploaded ? `${doc.name} (${doc.sizeKb} KB)` : 'Belum diunggah' }}
                   </div>
                 </div>
-                <img
+                <button
                   v-if="doc?.preview"
-                  :src="doc.preview"
-                  alt="Dokumen"
-                  class="w-10 h-10 rounded object-cover border border-slate-200 shrink-0"
-                />
+                  type="button"
+                  @click="previewDoc = { label: getDocLabel(key), name: doc.name, preview: doc.preview }"
+                  class="relative group shrink-0 cursor-pointer"
+                  title="Klik untuk memperbesar foto berkas"
+                >
+                  <img
+                    :src="doc.preview"
+                    :alt="getDocLabel(key)"
+                    class="w-11 h-11 rounded object-cover border border-slate-200 group-hover:ring-2 group-hover:ring-navy-900 transition"
+                  />
+                </button>
               </div>
             </div>
           </div>
@@ -1811,6 +1819,36 @@ onMounted(async () => {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIGHTBOX PRATINJAU BESAR BERKAS PENDAFTAR (KHUSUS TU) -->
+    <div
+      v-if="previewDoc"
+      @click.self="previewDoc = null"
+      class="fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+    >
+      <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl">
+        <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold uppercase text-amber-300">{{ previewDoc.label }}</div>
+            <div class="text-xs text-slate-300 truncate">{{ previewDoc.name }}</div>
+          </div>
+          <button
+            type="button"
+            @click="previewDoc = null"
+            class="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <div class="p-4 bg-slate-100 flex items-center justify-center max-h-[80vh] overflow-auto">
+          <img
+            :src="previewDoc.preview"
+            :alt="previewDoc.label"
+            class="max-h-[72vh] w-auto rounded-lg shadow-sm object-contain"
+          />
         </div>
       </div>
     </div>
