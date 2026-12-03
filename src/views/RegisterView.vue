@@ -76,6 +76,51 @@ const stepsMeta = [
   { num: 3, title: 'Dokumen & Kirim', icon: FileUp },
 ]
 
+const NAME_REGEX = /^[A-Za-zÀ-ÿ\s.,'-]+$/
+const PLACE_REGEX = /^[A-Za-zÀ-ÿ\s.,'-]+$/
+const JOB_REGEX = /^[A-Za-zÀ-ÿ\s/.,'-]+$/
+const PHONE_REGEX = /^(08|628)\d{8,13}$/
+
+const todayDate = new Date()
+const maxBirthDate = new Date(
+  todayDate.getFullYear() - 10,
+  todayDate.getMonth(),
+  todayDate.getDate()
+)
+  .toISOString()
+  .slice(0, 10)
+const minBirthDate = new Date(
+  todayDate.getFullYear() - 25,
+  todayDate.getMonth(),
+  todayDate.getDate()
+)
+  .toISOString()
+  .slice(0, 10)
+
+function countLetters(text = '') {
+  return String(text).replace(/[^A-Za-zÀ-ÿ]/g, '').length
+}
+
+function getAgeYears(dateStr) {
+  if (!dateStr) return null
+  const dob = new Date(`${dateStr}T00:00:00`)
+  if (Number.isNaN(dob.getTime())) return null
+  const now = new Date()
+  let age = now.getFullYear() - dob.getFullYear()
+  const monthDiff = now.getMonth() - dob.getMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) {
+    age -= 1
+  }
+  return age
+}
+
+function onPhoneInput(event) {
+  const digitsOnly = String(event.target.value || '').replace(/\D/g, '').slice(0, 15)
+  form.parent_phone = digitsOnly
+  event.target.value = digitsOnly
+  delete errors.parent_phone
+}
+
 function clearErrors() {
   Object.keys(errors).forEach((k) => delete errors[k])
 }
@@ -86,26 +131,67 @@ function validateStep(currentStep) {
     if (!form.jenjang) errors.jenjang = 'Pilih jenjang pendidikan.'
     if (form.jenjang === 'SMK' && !form.jurusan) errors.jurusan = 'Pilih jurusan SMK.'
     if (!form.boarding_option) errors.boarding_option = 'Pilih status tinggal.'
-    if (!form.full_name.trim() || form.full_name.trim().length < 3) {
+
+    const cleanFullName = form.full_name.trim()
+    if (!cleanFullName || countLetters(cleanFullName) < 3) {
       errors.full_name = 'Masukkan nama lengkap calon murid (minimal 3 huruf).'
+    } else if (!NAME_REGEX.test(cleanFullName)) {
+      errors.full_name = 'Nama calon murid hanya boleh berisi huruf (tidak boleh angka atau simbol).'
     }
-    if (!form.birth_place.trim()) errors.birth_place = 'Masukkan tempat lahir.'
-    if (!form.birth_date) errors.birth_date = 'Pilih tanggal lahir.'
+
+    const cleanPlace = form.birth_place.trim()
+    if (!cleanPlace || countLetters(cleanPlace) < 2) {
+      errors.birth_place = 'Masukkan tempat lahir yang valid.'
+    } else if (!PLACE_REGEX.test(cleanPlace)) {
+      errors.birth_place = 'Tempat lahir hanya boleh berisi huruf (tidak boleh angka atau simbol).'
+    }
+
+    if (!form.birth_date) {
+      errors.birth_date = 'Pilih tanggal lahir.'
+    } else {
+      const age = getAgeYears(form.birth_date)
+      if (age === null || age < 0) {
+        errors.birth_date = 'Tanggal lahir tidak valid atau melebihi tanggal hari ini.'
+      } else if (age < 10 || age > 25) {
+        errors.birth_date = 'Tanggal lahir harus sesuai rentang usia pelajar SMP/SMA/SMK (10-25 tahun).'
+      }
+    }
+
     if (!form.gender) errors.gender = 'Pilih jenis kelamin.'
-    if (!form.origin_school.trim()) errors.origin_school = 'Masukkan asal sekolah sebelumnya.'
+
+    const cleanSchool = form.origin_school.trim()
+    if (!cleanSchool || cleanSchool.length < 3 || countLetters(cleanSchool) < 3) {
+      errors.origin_school = 'Masukkan nama asal sekolah yang valid (misal: SMPN 1 Kupang Tengah).'
+    }
   }
 
   if (currentStep === 2) {
-    if (!form.parent_name.trim()) errors.parent_name = 'Masukkan nama orang tua / wali.'
-    const phoneDigits = form.parent_phone.replace(/\D/g, '')
-    if (phoneDigits.length < 10) {
-      errors.parent_phone = 'Masukkan nomor HP/WhatsApp aktif (minimal 10 digit).'
+    const cleanParentName = form.parent_name.trim()
+    if (!cleanParentName || countLetters(cleanParentName) < 3) {
+      errors.parent_name = 'Masukkan nama orang tua / wali (minimal 3 huruf).'
+    } else if (!NAME_REGEX.test(cleanParentName)) {
+      errors.parent_name = 'Nama orang tua / wali hanya boleh berisi huruf (tidak boleh angka atau simbol).'
     }
-    if (!form.parent_job.trim()) {
+
+    const cleanPhone = form.parent_phone.trim()
+    if (!cleanPhone) {
+      errors.parent_phone = 'Masukkan nomor HP/WhatsApp aktif.'
+    } else if (!/^\d+$/.test(cleanPhone)) {
+      errors.parent_phone = 'Nomor HP/WhatsApp hanya boleh berisi angka (0-9).'
+    } else if (!PHONE_REGEX.test(cleanPhone)) {
+      errors.parent_phone = 'Nomor HP/WhatsApp harus diawali 08 atau 628 (10-15 digit angka).'
+    }
+
+    const cleanJob = form.parent_job.trim()
+    if (!cleanJob || countLetters(cleanJob) < 2) {
       errors.parent_job = 'Masukkan pekerjaan orang tua / wali.'
+    } else if (!JOB_REGEX.test(cleanJob)) {
+      errors.parent_job = 'Pekerjaan orang tua hanya boleh berisi huruf (tidak boleh angka).'
     }
-    if (!form.address.trim() || form.address.trim().length < 8) {
-      errors.address = 'Masukkan alamat tempat tinggal yang jelas.'
+
+    const cleanAddress = form.address.trim()
+    if (!cleanAddress || cleanAddress.length < 8 || countLetters(cleanAddress) < 5) {
+      errors.address = 'Masukkan alamat tempat tinggal yang jelas dan lengkap (minimal 8 karakter).'
     }
   }
 
@@ -533,11 +619,15 @@ onMounted(() => {
             </label>
             <input
               v-model="form.full_name"
+              @input="delete errors.full_name"
               type="text"
               placeholder="Contoh: Yohanes Aprilius Benu"
-              class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+              :class="[
+                'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                errors.full_name ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+              ]"
             />
-            <p v-if="errors.full_name" class="text-xs text-rose-600 mt-1">{{ errors.full_name }}</p>
+            <p v-if="errors.full_name" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.full_name }}</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -547,11 +637,15 @@ onMounted(() => {
               </label>
               <input
                 v-model="form.birth_place"
+                @input="delete errors.birth_place"
                 type="text"
                 placeholder="Contoh: Kupang"
-                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+                :class="[
+                  'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                  errors.birth_place ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+                ]"
               />
-              <p v-if="errors.birth_place" class="text-xs text-rose-600 mt-1">{{ errors.birth_place }}</p>
+              <p v-if="errors.birth_place" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.birth_place }}</p>
             </div>
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1.5">
@@ -559,10 +653,16 @@ onMounted(() => {
               </label>
               <input
                 v-model="form.birth_date"
+                @input="delete errors.birth_date"
                 type="date"
-                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+                :min="minBirthDate"
+                :max="maxBirthDate"
+                :class="[
+                  'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                  errors.birth_date ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+                ]"
               />
-              <p v-if="errors.birth_date" class="text-xs text-rose-600 mt-1">{{ errors.birth_date }}</p>
+              <p v-if="errors.birth_date" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.birth_date }}</p>
             </div>
           </div>
 
@@ -585,11 +685,15 @@ onMounted(() => {
               </label>
               <input
                 v-model="form.origin_school"
+                @input="delete errors.origin_school"
                 type="text"
                 placeholder="Contoh: SMPN 1 Kupang Tengah"
-                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+                :class="[
+                  'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                  errors.origin_school ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+                ]"
               />
-              <p v-if="errors.origin_school" class="text-xs text-rose-600 mt-1">{{ errors.origin_school }}</p>
+              <p v-if="errors.origin_school" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.origin_school }}</p>
             </div>
           </div>
         </div>
@@ -606,11 +710,15 @@ onMounted(() => {
             </label>
             <input
               v-model="form.parent_name"
+              @input="delete errors.parent_name"
               type="text"
               placeholder="Contoh: Bapak Petrus Benu"
-              class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+              :class="[
+                'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                errors.parent_name ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+              ]"
             />
-            <p v-if="errors.parent_name" class="text-xs text-rose-600 mt-1">{{ errors.parent_name }}</p>
+            <p v-if="errors.parent_name" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.parent_name }}</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -619,12 +727,19 @@ onMounted(() => {
                 Nomor HP / WhatsApp Aktif *
               </label>
               <input
-                v-model="form.parent_phone"
+                :value="form.parent_phone"
+                @input="onPhoneInput"
                 type="tel"
+                inputmode="numeric"
+                maxlength="15"
                 placeholder="Contoh: 081234567890"
-                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+                :class="[
+                  'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                  errors.parent_phone ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+                ]"
               />
-              <p v-if="errors.parent_phone" class="text-xs text-rose-600 mt-1">{{ errors.parent_phone }}</p>
+              <p v-if="errors.parent_phone" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.parent_phone }}</p>
+              <p v-else class="text-[11px] text-slate-400 mt-1">Hanya angka, awali 08 atau 628 (10-15 digit).</p>
             </div>
             <div>
               <label class="block text-sm font-bold text-slate-700 mb-1.5">
@@ -632,11 +747,15 @@ onMounted(() => {
               </label>
               <input
                 v-model="form.parent_job"
+                @input="delete errors.parent_job"
                 type="text"
                 placeholder="Contoh: Wiraswasta / Petani / PNS"
-                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+                :class="[
+                  'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                  errors.parent_job ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+                ]"
               />
-              <p v-if="errors.parent_job" class="text-xs text-rose-600 mt-1">{{ errors.parent_job }}</p>
+              <p v-if="errors.parent_job" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.parent_job }}</p>
             </div>
           </div>
 
@@ -646,11 +765,15 @@ onMounted(() => {
             </label>
             <textarea
               v-model="form.address"
+              @input="delete errors.address"
               rows="3"
               placeholder="Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Provinsi"
-              class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+              :class="[
+                'w-full rounded-xl border px-4 py-3 text-sm focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none',
+                errors.address ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300',
+              ]"
             ></textarea>
-            <p v-if="errors.address" class="text-xs text-rose-600 mt-1">{{ errors.address }}</p>
+            <p v-if="errors.address" class="text-xs text-rose-600 mt-1 font-medium">{{ errors.address }}</p>
           </div>
         </div>
 
