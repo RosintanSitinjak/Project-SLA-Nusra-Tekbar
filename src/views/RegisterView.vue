@@ -350,7 +350,7 @@ onMounted(() => {
           Formulir Pendaftaran Murid Baru
         </h1>
         <p class="text-sm text-slate-600 max-w-xl mx-auto">
-          Cukup 3 langkah singkat — isian tersimpan sementara di perangkat jika sinyal lemah, dan langsung tercatat di TU setelah dikirim.
+          Cukup 3 langkah singkat <strong class="text-navy-900 font-black uppercase tracking-wide">TANPA LOGIN</strong> - isian tersimpan sementara di perangkat jika sinyal lemah, dan langsung tercatat di TU setelah dikirim.
         </p>
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
           <button
@@ -796,23 +796,23 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- Tombol Navigasi Langkah -->
-        <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+        <!-- Tombol Navigasi Langkah (Responsif Penuh di HP) -->
+        <div class="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
           <button
             v-if="step > 1"
             type="button"
             @click="prevStep"
-            class="inline-flex items-center gap-1.5 px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 transition cursor-pointer"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 transition cursor-pointer"
           >
             <ArrowLeft class="w-4 h-4" />
             <span>Sebelumnya</span>
           </button>
-          <div v-else></div>
+          <div v-else class="hidden sm:block"></div>
 
           <button
             v-if="step < 3"
             type="submit"
-            class="inline-flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-sm transition cursor-pointer"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-sm transition cursor-pointer"
           >
             <span>Lanjut ke Langkah {{ step + 1 }}</span>
             <ArrowRight class="w-4 h-4" />
@@ -822,7 +822,7 @@ onMounted(() => {
             v-else
             type="submit"
             :disabled="submitting"
-            class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-sm px-7 py-3 rounded-xl shadow-md transition cursor-pointer"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-sm px-7 py-3 rounded-xl shadow-md transition cursor-pointer"
           >
             <CheckCircle2 class="w-4 h-4" />
             <span>{{ submitting ? 'Menyimpan...' : 'Kirim Pendaftaran Sekarang' }}</span>

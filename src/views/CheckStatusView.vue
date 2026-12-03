@@ -114,8 +114,8 @@ onMounted(() => {
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
     <!-- Header -->
     <div class="text-center space-y-2">
-      <span class="text-xs font-bold uppercase tracking-wider text-teal-700">
-        Pantau Real-Time Tanpa Perlu Buat Akun
+      <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">
+        Pantau Real-Time • <strong class="text-navy-900 text-[13px]">TANPA LOGIN</strong>
       </span>
       <h1 class="text-2xl sm:text-4xl font-extrabold text-navy-900">
         Cek Status Pendaftaran
@@ -298,7 +298,7 @@ onMounted(() => {
             Pilih foto dokumen yang diminta pada catatan TU di atas. Foto otomatis dikompres agar ringan diunggah.
           </p>
           <label
-            class="inline-flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl cursor-pointer transition"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-5 py-3 sm:py-2.5 rounded-xl cursor-pointer transition"
           >
             <FileUp class="w-4 h-4" />
             <span>{{ uploadingFix ? 'Mengunggah...' : 'Unggah Dokumen Perbaikan' }}</span>
@@ -311,18 +311,29 @@ onMounted(() => {
           </label>
         </div>
 
-        <!-- Garis Waktu Sederhana -->
+        <!-- Garis Waktu Sederhana (Responsif Rapi di HP maupun Desktop) -->
         <div class="pt-2">
           <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
             Tahapan Proses Pendaftaran
           </div>
-          <div class="grid grid-cols-3 gap-2 text-center text-xs">
-            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
-              1. Data Diterima ✓
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <!-- Tahap 1 -->
+            <div class="px-4 py-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center">
+              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                  1
+                </span>
+                <span>Data Diterima</span>
+              </div>
+              <span class="text-[11px] font-extrabold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full">
+                Selesai ✓
+              </span>
             </div>
+
+            <!-- Tahap 2 -->
             <div
               :class="[
-                'p-3 rounded-xl border font-bold',
+                'px-4 py-3 sm:p-3.5 rounded-xl border font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center',
                 result.status === 'Terverifikasi'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                   : result.status === 'Perlu Perbaikan'
@@ -330,29 +341,71 @@ onMounted(() => {
                     : 'bg-amber-50 border-amber-200 text-amber-900',
               ]"
             >
-              2. Pemeriksaan TU {{ result.status === 'Terverifikasi' ? '✓' : '' }}
+              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+                <span
+                  :class="[
+                    'w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0',
+                    result.status === 'Terverifikasi'
+                      ? 'bg-emerald-600 text-white'
+                      : result.status === 'Perlu Perbaikan'
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-amber-500 text-slate-950',
+                  ]"
+                >
+                  2
+                </span>
+                <span>Pemeriksaan TU</span>
+              </div>
+              <span class="text-[11px] font-extrabold bg-white/80 px-2 py-0.5 rounded-full">
+                {{
+                  result.status === 'Terverifikasi'
+                    ? 'Selesai ✓'
+                    : result.status === 'Perlu Perbaikan'
+                      ? 'Perlu Perbaikan'
+                      : 'Sedang Diproses'
+                }}
+              </span>
             </div>
+
+            <!-- Tahap 3 -->
             <div
               :class="[
-                'p-3 rounded-xl border font-bold',
+                'px-4 py-3 sm:p-3.5 rounded-xl border font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center',
                 result.status === 'Terverifikasi'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-slate-50 border-slate-200 text-slate-400',
+                  : 'bg-slate-50 border-slate-200 text-slate-500',
               ]"
             >
-              3. Terverifikasi {{ result.status === 'Terverifikasi' ? '✓' : '' }}
+              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+                <span
+                  :class="[
+                    'w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0',
+                    result.status === 'Terverifikasi'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-200 text-slate-500',
+                  ]"
+                >
+                  3
+                </span>
+                <span>Terverifikasi</span>
+              </div>
+              <span class="text-[11px] font-extrabold bg-white/80 px-2 py-0.5 rounded-full">
+                {{ result.status === 'Terverifikasi' ? 'Selesai ✓' : 'Menunggu' }}
+              </span>
             </div>
           </div>
         </div>
 
         <!-- Bantuan WhatsApp -->
-        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <span class="text-xs text-slate-500">Ada pertanyaan tentang status pendaftaran ini?</span>
+        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="text-xs text-slate-500 text-center sm:text-left">
+            Ada pertanyaan tentang status pendaftaran ini?
+          </span>
           <a
             :href="buildWhatsAppUrl(`Halo Staf TU SLA Nusra, saya ingin menanyakan status pendaftaran nomor ${result.registration_number} atas nama ${result.full_name}.`)"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm px-5 py-3 sm:py-2.5 rounded-xl transition"
           >
             <MessageCircle class="w-4 h-4" />
             <span>Tanya TU via WhatsApp</span>

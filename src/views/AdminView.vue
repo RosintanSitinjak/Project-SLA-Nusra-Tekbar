@@ -146,17 +146,19 @@ const stats = computed(() => ({
 }))
 
 const filteredApplicants = computed(() => {
-  return applicantsByYear.value.filter((a) => {
-    const matchStatus = statusFilter.value === 'Semua' || a.status === statusFilter.value
-    const matchJenjang = jenjangFilter.value === 'Semua' || a.jenjang === jenjangFilter.value
-    const q = searchQuery.value.trim().toLowerCase()
-    const matchQ =
-      !q ||
-      a.full_name.toLowerCase().includes(q) ||
-      a.registration_number.toLowerCase().includes(q) ||
-      a.origin_school.toLowerCase().includes(q)
-    return matchStatus && matchJenjang && matchQ
-  })
+  return applicantsByYear.value
+    .filter((a) => {
+      const matchStatus = statusFilter.value === 'Semua' || a.status === statusFilter.value
+      const matchJenjang = jenjangFilter.value === 'Semua' || a.jenjang === jenjangFilter.value
+      const q = searchQuery.value.trim().toLowerCase()
+      const matchQ =
+        !q ||
+        a.full_name.toLowerCase().includes(q) ||
+        a.registration_number.toLowerCase().includes(q) ||
+        a.origin_school.toLowerCase().includes(q)
+      return matchStatus && matchJenjang && matchQ
+    })
+    .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
 })
 
 const currentHeaderInfo = computed(() => {
@@ -246,6 +248,7 @@ async function saveVerification() {
 function exportCsv() {
   const headers = [
     'No Pendaftaran',
+    'Waktu Daftar',
     'Tahun Ajaran',
     'Jenjang',
     'Jurusan',
@@ -259,6 +262,7 @@ function exportCsv() {
   ]
   const rows = filteredApplicants.value.map((a) => [
     a.registration_number,
+    formatDateTime(a.created_at),
     a.academic_year || DEFAULT_SITE_PROFILE.academicYear,
     a.jenjang,
     a.jurusan,
@@ -545,6 +549,41 @@ function formatDate(iso) {
   })
 }
 
+function formatTime(iso) {
+  if (!iso) return '-'
+  return new Date(iso).toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '-'
+  return `${formatDate(iso)}, ${formatTime(iso)}`
+}
+
+const DOC_LABELS = {
+  kk: 'KK',
+  akta: 'AKTA',
+  rapor: 'RAPOR',
+  foto: 'PAS FOTO',
+}
+
+function getDocLabel(key) {
+  return DOC_LABELS[String(key || '').toLowerCase()] || String(key || '').toUpperCase()
+}
+
+function getOrderedDocs(docs = {}) {
+  const preferredOrder = ['kk', 'akta', 'rapor', 'foto']
+  const entries = Object.entries(docs || {})
+  return entries.sort(([a], [b]) => {
+    const ia = preferredOrder.indexOf(a.toLowerCase())
+    const ib = preferredOrder.indexOf(b.toLowerCase())
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+  })
+}
+
 onMounted(async () => {
   session.value = await getCurrentAdminSession()
   if (!session.value) {
@@ -812,7 +851,7 @@ onMounted(async () => {
                     <th class="px-4 py-3.5 font-bold">No. Pendaftaran</th>
                     <th class="px-4 py-3.5 font-bold">Calon Murid</th>
                     <th class="px-4 py-3.5 font-bold">Jenjang</th>
-                    <th class="px-4 py-3.5 font-bold">Tanggal</th>
+                    <th class="px-4 py-3.5 font-bold">Tanggal &amp; Jam</th>
                     <th class="px-4 py-3.5 font-bold">Status</th>
                     <th class="px-4 py-3.5 font-bold text-right">Aksi</th>
                   </tr>
@@ -842,8 +881,9 @@ onMounted(async () => {
                       <span class="font-bold text-navy-900">{{ app.jenjang }}</span>
                       <div class="text-xs text-slate-500">{{ app.jurusan }}</div>
                     </td>
-                    <td class="px-4 py-3.5 text-xs text-slate-500 whitespace-nowrap">
-                      {{ formatDate(app.created_at) }}
+                    <td class="px-4 py-3.5 text-xs whitespace-nowrap">
+                      <div class="font-semibold text-slate-700">{{ formatDate(app.created_at) }}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">Pukul {{ formatTime(app.created_at) }}</div>
                     </td>
                     <td class="px-4 py-3.5">
                       <StatusBadge :status="app.status" />
@@ -1687,6 +1727,7 @@ onMounted(async () => {
             <div><span class="text-xs text-slate-500 block">Asal Sekolah</span><strong>{{ selectedApplicant.origin_school }}</strong></div>
             <div><span class="text-xs text-slate-500 block">Orang Tua / Wali</span><strong>{{ selectedApplicant.parent_name }} ({{ selectedApplicant.parent_job || '-' }})</strong></div>
             <div><span class="text-xs text-slate-500 block">No. HP / WhatsApp</span><strong>{{ selectedApplicant.parent_phone }}</strong></div>
+            <div><span class="text-xs text-slate-500 block">Waktu Mendaftar</span><strong>{{ formatDateTime(selectedApplicant.created_at) }}</strong></div>
             <div class="sm:col-span-2"><span class="text-xs text-slate-500 block">Alamat</span><strong>{{ selectedApplicant.address }}</strong></div>
           </div>
 
@@ -1696,7 +1737,7 @@ onMounted(async () => {
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div
-                v-for="(doc, key) in selectedApplicant.documents"
+                v-for="[key, doc] in getOrderedDocs(selectedApplicant.documents)"
                 :key="key"
                 :class="[
                   'p-3 rounded-xl border flex items-center justify-between gap-2',
@@ -1704,7 +1745,7 @@ onMounted(async () => {
                 ]"
               >
                 <div class="min-w-0">
-                  <div class="font-extrabold uppercase text-navy-900">{{ key }}</div>
+                  <div class="font-extrabold uppercase text-navy-900">{{ getDocLabel(key) }}</div>
                   <div class="truncate text-slate-600">
                     {{ doc?.uploaded ? `${doc.name} (${doc.sizeKb} KB)` : 'Belum diunggah' }}
                   </div>

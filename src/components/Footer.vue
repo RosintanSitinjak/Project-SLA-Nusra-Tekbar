@@ -133,7 +133,7 @@ const waHref = computed(() => {
       </div>
     </div>
 
-    <div class="border-t border-navy-800/80 py-4 px-4 text-center text-xs text-slate-400">
+    <div class="border-t border-navy-800/80 pt-4 pb-24 sm:pb-4 px-4 text-center text-xs text-slate-400">
       © {{ new Date().getFullYear() }} SLA Nusra Hub • Dikembangkan oleh Kelompok 4 Teknik Informatika, FTI Universitas Advent Indonesia (UNAI).
     </div>
   </footer>

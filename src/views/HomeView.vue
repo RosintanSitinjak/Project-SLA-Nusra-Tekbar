@@ -125,21 +125,21 @@ onMounted(async () => {
             </h1>
 
             <p class="text-slate-200/95 text-sm sm:text-[15px] leading-relaxed max-w-lg">
-              Sekolah berasrama <strong>SMP, SMA, dan SMK Advent Nusra</strong>. Kenali profil sekolah, daftar online dalam 3 langkah ringan tanpa login, dan pantau status verifikasi langsung dari ponsel.
+              Sekolah berasrama <strong>SMP, SMA, dan SMK Advent Nusra</strong>. Kenali profil sekolah, daftar online dalam 3 langkah ringan <strong class="text-amber-300 font-black text-base sm:text-[17px] tracking-wide">TANPA LOGIN</strong>, dan pantau status verifikasi langsung dari ponsel.
             </p>
 
             <!-- CTA Utama -->
-            <div class="flex flex-wrap gap-3 pt-1">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 pt-1">
               <RouterLink
                 to="/daftar"
-                class="inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full shadow-lg shadow-amber-500/20 transition"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full shadow-lg shadow-amber-500/20 transition"
               >
                 <span>Daftar Sekarang</span>
                 <ArrowRight class="w-4 h-4" />
               </RouterLink>
               <RouterLink
                 to="/cek-status"
-                class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm px-5 py-3 rounded-full transition"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm px-5 py-3 rounded-full transition"
               >
                 <Search class="w-4 h-4" />
                 <span>Cek Status Pendaftaran</span>
@@ -151,17 +151,19 @@ onMounted(async () => {
               <button
                 type="button"
                 @click="openTutorial('steps')"
-                class="group inline-flex items-center gap-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-amber-300/35 hover:border-amber-300/65 px-3.5 py-2.5 text-left transition cursor-pointer shadow-sm"
+                class="w-full sm:w-auto group inline-flex items-center justify-between sm:justify-start gap-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-amber-300/35 hover:border-amber-300/65 px-3.5 py-2.5 text-left transition cursor-pointer shadow-sm"
               >
-                <span class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition">
-                  <Play class="w-3.5 h-3.5 fill-current ml-0.5" />
-                </span>
-                <span class="leading-tight">
-                  <span class="block text-[11px] font-semibold text-amber-300">
-                    Bingung cara daftar?
+                <span class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition">
+                    <Play class="w-3.5 h-3.5 fill-current ml-0.5" />
                   </span>
-                  <span class="block text-xs sm:text-sm font-bold text-white">
-                    Lihat Panduan &amp; Video Tutorial <span class="font-medium text-slate-200">(±1 Menit)</span>
+                  <span class="leading-tight">
+                    <span class="block text-[11px] font-semibold text-amber-300">
+                      Bingung cara daftar?
+                    </span>
+                    <span class="block text-xs sm:text-sm font-bold text-white">
+                      Lihat Panduan &amp; Video Tutorial <span class="font-medium text-slate-200">(±1 Menit)</span>
+                    </span>
                   </span>
                 </span>
                 <ArrowRight class="w-4 h-4 text-amber-300 shrink-0 group-hover:translate-x-0.5 transition" />
@@ -214,8 +216,9 @@ onMounted(async () => {
               <div class="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/15 to-transparent"></div>
 
               <!-- Badge di kiri-atas supaya bersih & bebas tabrakan tombol WA -->
-              <span class="absolute top-4 left-4 bg-white/95 text-navy-900 font-bold text-[11px] px-3 py-1 rounded-full shadow-sm">
-                3 Langkah Daftar • Tanpa Login
+              <span class="absolute top-4 left-4 bg-white/95 text-navy-900 font-bold text-xs px-3.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1.5">
+                <span>3 Langkah Daftar •</span>
+                <strong class="font-black text-navy-950 text-[13px] tracking-wide uppercase">TANPA LOGIN</strong>
               </span>
 
               <div class="absolute bottom-4 left-5 right-5 text-xs">
