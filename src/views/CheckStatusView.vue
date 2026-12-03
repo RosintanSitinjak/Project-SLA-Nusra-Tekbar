@@ -1,0 +1,364 @@
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import {
+  Search,
+  ShieldCheck,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  MessageCircle,
+  FileUp,
+  ArrowRight,
+  Calendar,
+} from 'lucide-vue-next'
+import {
+  checkRegistrationStatus,
+  resubmitApplicantDocuments,
+} from '../services/dataService'
+import { compressImageFile } from '../services/imageCompressor'
+import { buildWhatsAppUrl } from '../config/school'
+import StatusBadge from '../components/StatusBadge.vue'
+
+const route = useRoute()
+const queryNumber = ref('')
+const queryBirthDate = ref('')
+const loading = ref(false)
+const searched = ref(false)
+const result = ref(null)
+const errorMsg = ref('')
+
+// State untuk perbaikan dokumen bila status = Perlu Perbaikan
+const uploadingFix = ref(false)
+const fixSuccess = ref(false)
+
+function formatDate(iso) {
+  if (!iso) return '-'
+  return new Date(iso).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+async function handleSearch() {
+  const code = queryNumber.value.trim()
+  const birth = queryBirthDate.value.trim()
+  if (!code) {
+    errorMsg.value = 'Masukkan nomor pendaftaran terlebih dahulu.'
+    return
+  }
+  if (!birth) {
+    errorMsg.value = 'Masukkan tanggal lahir calon murid untuk verifikasi keamanan.'
+    return
+  }
+
+  queryNumber.value = code.toUpperCase()
+  errorMsg.value = ''
+  fixSuccess.value = false
+  loading.value = true
+  searched.value = true
+  try {
+    result.value = await checkRegistrationStatus(queryNumber.value, birth)
+  } catch (err) {
+    errorMsg.value = err.message || 'Gagal memeriksa status pendaftaran.'
+    result.value = null
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleFixUpload(event) {
+  const file = event.target.files?.[0]
+  if (!file || !result.value) return
+  uploadingFix.value = true
+  try {
+    const compressed = await compressImageFile(file, { maxWidth: 960, quality: 0.7 })
+    const targetKey = result.value.missing_docs?.[0] || 'rapor'
+    await resubmitApplicantDocuments(result.value.registration_number, {
+      [targetKey]: {
+        name: compressed.name,
+        sizeKb: compressed.sizeKb,
+        uploaded: true,
+        preview: compressed.preview,
+      },
+    })
+    fixSuccess.value = true
+    result.value = await checkRegistrationStatus(
+      result.value.registration_number,
+      queryBirthDate.value
+    )
+  } catch (err) {
+    errorMsg.value = err.message || 'Gagal mengunggah dokumen perbaikan.'
+  } finally {
+    uploadingFix.value = false
+  }
+}
+
+onMounted(() => {
+  if (route.query.nomor) {
+    queryNumber.value = route.query.nomor.toString().toUpperCase()
+  }
+  if (route.query.tgl) {
+    queryBirthDate.value = route.query.tgl.toString()
+  }
+  if (queryNumber.value && queryBirthDate.value) {
+    handleSearch()
+  }
+})
+</script>
+
+<template>
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+    <!-- Header -->
+    <div class="text-center space-y-2">
+      <span class="text-xs font-bold uppercase tracking-wider text-teal-700">
+        Pantau Real-Time Tanpa Perlu Buat Akun
+      </span>
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-navy-900">
+        Cek Status Pendaftaran
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
+        Masukkan <strong>Nomor Pendaftaran</strong> beserta <strong>Tanggal Lahir Calon Murid</strong> untuk melihat status verifikasi berkas dari staf Tata Usaha SLA Nusra.
+      </p>
+    </div>
+
+    <!-- Form Pencarian 2 Kunci (Nomor Pendaftaran + Tanggal Lahir) -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4">
+      <form @submit.prevent="handleSearch" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="reg-number" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Nomor Pendaftaran *
+            </label>
+            <div class="relative">
+              <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="reg-number"
+                v-model="queryNumber"
+                type="text"
+                placeholder="Contoh: SLAN-2026-0001"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base font-bold uppercase tracking-wider focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="birth-date" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Tanggal Lahir Calon Murid *
+            </label>
+            <div class="relative">
+              <Calendar class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="birth-date"
+                v-model="queryBirthDate"
+                type="date"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base font-semibold focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          :disabled="loading"
+          class="w-full bg-navy-900 hover:bg-navy-800 disabled:opacity-60 text-white font-bold text-sm sm:text-base py-3.5 rounded-xl transition cursor-pointer"
+        >
+          {{ loading ? 'Memeriksa Data...' : 'Cek Status Pendaftaran' }}
+        </button>
+      </form>
+
+      <p v-if="errorMsg" class="text-xs sm:text-sm text-rose-600 font-semibold">
+        {{ errorMsg }}
+      </p>
+
+      <!-- Catatan Privasi & Keamanan 2 Kunci -->
+      <div class="flex items-start gap-2.5 text-xs text-slate-500 bg-slate-50 rounded-xl px-3.5 py-3 border border-slate-100">
+        <ShieldCheck class="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+        <span>
+          Demi privasi calon murid, pengecekan memerlukan kecocokan <strong>Nomor Pendaftaran dan Tanggal Lahir</strong>, serta hanya menampilkan status verifikasi tanpa membuka nomor HP, alamat, atau berkas pribadi.
+        </span>
+      </div>
+    </div>
+
+    <!-- Hasil Pencarian: TIDAK COCOK / TIDAK DITEMUKAN -->
+    <div
+      v-if="searched && !loading && !result && !errorMsg"
+      class="bg-white rounded-3xl border border-amber-200 p-8 text-center space-y-3"
+    >
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 mx-auto flex items-center justify-center">
+        <AlertTriangle class="w-6 h-6" />
+      </div>
+      <h2 class="text-lg font-extrabold text-navy-900">Data Pendaftaran Tidak Ditemukan</h2>
+      <p class="text-sm text-slate-600 max-w-md mx-auto">
+        Pastikan <strong>Nomor Pendaftaran</strong> dan <strong>Tanggal Lahir Calon Murid</strong> sudah sesuai dengan data saat mendaftar, atau hubungi staf TU via WhatsApp jika Anda lupa nomor pendaftaran.
+      </p>
+      <div class="pt-2 flex flex-wrap justify-center gap-3">
+        <RouterLink
+          to="/daftar"
+          class="inline-flex items-center gap-1.5 text-sm font-bold text-navy-900 underline"
+        >
+          <span>Belum mendaftar? Daftar di sini</span>
+          <ArrowRight class="w-4 h-4" />
+        </RouterLink>
+      </div>
+    </div>
+
+    <!-- Hasil Pencarian: DITEMUKAN -->
+    <div
+      v-if="result"
+      class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden"
+    >
+      <!-- Header Status -->
+      <div class="bg-navy-900 text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="text-xs text-slate-300 font-semibold uppercase tracking-wider">
+            Nomor Pendaftaran
+          </div>
+          <div class="text-2xl font-extrabold tracking-wider text-amber-400 mt-0.5">
+            {{ result.registration_number }}
+          </div>
+        </div>
+        <StatusBadge :status="result.status" />
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-6">
+        <!-- Info Ringkas (Aman Privasi) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-2xl p-4 border border-slate-100 text-sm">
+          <div>
+            <div class="text-xs text-slate-500">Nama Calon Murid</div>
+            <div class="font-extrabold text-navy-900">{{ result.full_name }}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500">Jenjang & Program</div>
+            <div class="font-bold text-slate-800">
+              {{ result.jenjang }} - {{ result.jurusan || 'Reguler' }}
+            </div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500">Pilihan Tinggal</div>
+            <div class="font-semibold text-slate-700">{{ result.boarding_option || 'Asrama' }}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500">Waktu Mendaftar</div>
+            <div class="font-semibold text-slate-700">{{ formatDate(result.created_at) }}</div>
+          </div>
+        </div>
+
+        <!-- Keterangan Status Bahasa Sederhana -->
+        <div
+          :class="[
+            'rounded-2xl p-5 border space-y-2',
+            result.status === 'Terverifikasi'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              : result.status === 'Perlu Perbaikan'
+                ? 'bg-rose-50 border-rose-200 text-rose-950'
+                : 'bg-amber-50 border-amber-200 text-amber-950',
+          ]"
+        >
+          <div class="font-extrabold text-base flex items-center gap-2">
+            <CheckCircle2 v-if="result.status === 'Terverifikasi'" class="w-5 h-5 text-emerald-700" />
+            <AlertTriangle v-else-if="result.status === 'Perlu Perbaikan'" class="w-5 h-5 text-rose-700" />
+            <Clock v-else class="w-5 h-5 text-amber-700" />
+            <span>
+              {{
+                result.status === 'Terverifikasi'
+                  ? 'Selamat! Data & Berkas Anda Sudah Terverifikasi'
+                  : result.status === 'Perlu Perbaikan'
+                    ? 'Berkas Perlu Dilengkapi / Diperbaiki'
+                    : 'Data Pendaftaran Sudah Diterima Sistem'
+              }}
+            </span>
+          </div>
+          <p class="text-sm leading-relaxed">
+            <strong>Catatan Staf TU:</strong> {{ result.admin_note }}
+          </p>
+        </div>
+
+        <!-- Notifikasi sukses unggah perbaikan -->
+        <div
+          v-if="fixSuccess"
+          class="bg-teal-50 border border-teal-200 text-teal-900 rounded-xl p-4 text-sm font-semibold flex items-center gap-2"
+        >
+          <CheckCircle2 class="w-5 h-5 text-teal-700 shrink-0" />
+          <span>Dokumen perbaikan berhasil dikirim! Status kembali ke "Data Diterima" untuk diperiksa ulang staf TU.</span>
+        </div>
+
+        <!-- Tombol Unggah Ulang jika status = Perlu Perbaikan -->
+        <div
+          v-if="result.status === 'Perlu Perbaikan'"
+          class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3"
+        >
+          <h3 class="font-extrabold text-sm text-navy-900">
+            Lengkapi Dokumen yang Diminta di Sini:
+          </h3>
+          <p class="text-xs text-slate-600">
+            Pilih foto dokumen yang diminta pada catatan TU di atas. Foto otomatis dikompres agar ringan diunggah.
+          </p>
+          <label
+            class="inline-flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl cursor-pointer transition"
+          >
+            <FileUp class="w-4 h-4" />
+            <span>{{ uploadingFix ? 'Mengunggah...' : 'Unggah Dokumen Perbaikan' }}</span>
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              class="hidden"
+              @change="handleFixUpload"
+            />
+          </label>
+        </div>
+
+        <!-- Garis Waktu Sederhana -->
+        <div class="pt-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            Tahapan Proses Pendaftaran
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
+              1. Data Diterima ✓
+            </div>
+            <div
+              :class="[
+                'p-3 rounded-xl border font-bold',
+                result.status === 'Terverifikasi'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : result.status === 'Perlu Perbaikan'
+                    ? 'bg-rose-50 border-rose-200 text-rose-900'
+                    : 'bg-amber-50 border-amber-200 text-amber-900',
+              ]"
+            >
+              2. Pemeriksaan TU {{ result.status === 'Terverifikasi' ? '✓' : '' }}
+            </div>
+            <div
+              :class="[
+                'p-3 rounded-xl border font-bold',
+                result.status === 'Terverifikasi'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-slate-50 border-slate-200 text-slate-400',
+              ]"
+            >
+              3. Terverifikasi {{ result.status === 'Terverifikasi' ? '✓' : '' }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Bantuan WhatsApp -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs text-slate-500">Ada pertanyaan tentang status pendaftaran ini?</span>
+          <a
+            :href="buildWhatsAppUrl(`Halo Staf TU SLA Nusra, saya ingin menanyakan status pendaftaran nomor ${result.registration_number} atas nama ${result.full_name}.`)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition"
+          >
+            <MessageCircle class="w-4 h-4" />
+            <span>Tanya TU via WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
