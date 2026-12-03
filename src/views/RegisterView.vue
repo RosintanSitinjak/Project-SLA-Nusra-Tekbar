@@ -20,11 +20,11 @@ import {
 import { SCHOOL_INFO, SMK_MAJORS, buildWhatsAppUrl } from '../config/school'
 import { submitApplication, getLastDeviceRegistration } from '../services/dataService'
 import { compressImageFile } from '../services/imageCompressor'
-import TutorialModal from '../components/TutorialModal.vue'
 
 const DRAFT_KEY = 'slanusra_ppdb_draft_v1'
 const route = useRoute()
 const siteProfile = inject('siteProfile', null)
+const openTutorial = inject('openTutorial', null)
 
 const step = ref(1)
 const submitting = ref(false)
@@ -36,7 +36,6 @@ const copied = ref(false)
 const draftRestored = ref(false)
 const draftSavedAt = ref('')
 const compressingField = ref('')
-const tutorialOpen = ref(false)
 
 const form = reactive({
   jenjang: 'SMK',
@@ -441,7 +440,7 @@ onMounted(() => {
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
           <button
             type="button"
-            @click="tutorialOpen = true"
+            @click="openTutorial?.('steps')"
             class="inline-flex items-center gap-1.5 text-xs font-bold text-navy-900 bg-white hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full shadow-2xs transition cursor-pointer"
           >
             <PlayCircle class="w-3.5 h-3.5 text-amber-600" />
@@ -595,7 +594,7 @@ onMounted(() => {
             <p class="text-xs text-slate-500 mb-2">
               SLA Nusra adalah sekolah berasrama. Opsi pulang-pergi khusus bagi siswa berdomisili di sekitar Noelbaki atas persetujuan sekolah.
             </p>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 v-for="opt in ['Asrama', 'Non-Asrama (Pulang-Pergi)']"
                 :key="opt"
@@ -901,7 +900,7 @@ onMounted(() => {
             </div>
             <div class="flex flex-wrap gap-2 pl-7">
               <RouterLink
-                :to="{ path: '/cek-status', query: { nomor: duplicateInfo.registration_number } }"
+                :to="{ path: '/cek-status', query: { nomor: duplicateInfo.registration_number, tgl: form.birth_date } }"
                 class="inline-flex items-center gap-1.5 bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition"
               >
                 <Search class="w-3.5 h-3.5" />
@@ -953,11 +952,5 @@ onMounted(() => {
         </div>
       </form>
     </div>
-
-    <TutorialModal
-      :open="tutorialOpen"
-      :hide-register-cta="true"
-      @close="tutorialOpen = false"
-    />
   </div>
 </template>
