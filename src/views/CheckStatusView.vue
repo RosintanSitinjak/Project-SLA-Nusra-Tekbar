@@ -318,22 +318,23 @@ onMounted(() => {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
             <!-- Tahap 1 -->
-            <div class="px-4 py-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center">
-              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+            <div class="px-3.5 py-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center">
+              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5 min-w-0">
                 <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
                   1
                 </span>
-                <span>Data Diterima</span>
+                <span class="leading-tight">Data Diterima</span>
               </div>
-              <span class="text-[11px] font-extrabold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full">
-                Selesai ✓
+              <span class="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] font-extrabold text-emerald-700 bg-white/90 px-2.5 py-1 rounded-full">
+                <span>Selesai</span>
+                <span>✓</span>
               </span>
             </div>
 
             <!-- Tahap 2 -->
             <div
               :class="[
-                'px-4 py-3 sm:p-3.5 rounded-xl border font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center',
+                'px-3.5 py-3 sm:p-3.5 rounded-xl border font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center',
                 result.status === 'Terverifikasi'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                   : result.status === 'Perlu Perbaikan'
@@ -341,7 +342,7 @@ onMounted(() => {
                     : 'bg-amber-50 border-amber-200 text-amber-900',
               ]"
             >
-              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5 min-w-0">
                 <span
                   :class="[
                     'w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0',
@@ -354,15 +355,15 @@ onMounted(() => {
                 >
                   2
                 </span>
-                <span>Pemeriksaan TU</span>
+                <span class="leading-tight">Pemeriksaan TU</span>
               </div>
-              <span class="text-[11px] font-extrabold bg-white/80 px-2 py-0.5 rounded-full">
+              <span class="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] font-extrabold bg-white/90 px-2.5 py-1 rounded-full">
                 {{
                   result.status === 'Terverifikasi'
                     ? 'Selesai ✓'
                     : result.status === 'Perlu Perbaikan'
                       ? 'Perlu Perbaikan'
-                      : 'Sedang Diproses'
+                      : 'Diproses'
                 }}
               </span>
             </div>
@@ -370,13 +371,13 @@ onMounted(() => {
             <!-- Tahap 3 -->
             <div
               :class="[
-                'px-4 py-3 sm:p-3.5 rounded-xl border font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center',
+                'px-3.5 py-3 sm:p-3.5 rounded-xl border font-bold flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:text-center',
                 result.status === 'Terverifikasi'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                   : 'bg-slate-50 border-slate-200 text-slate-500',
               ]"
             >
-              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+              <div class="flex sm:flex-col items-center gap-2.5 sm:gap-1.5 min-w-0">
                 <span
                   :class="[
                     'w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0',
@@ -387,9 +388,9 @@ onMounted(() => {
                 >
                   3
                 </span>
-                <span>Terverifikasi</span>
+                <span class="leading-tight">Terverifikasi</span>
               </div>
-              <span class="text-[11px] font-extrabold bg-white/80 px-2 py-0.5 rounded-full">
+              <span class="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] font-extrabold bg-white/90 px-2.5 py-1 rounded-full">
                 {{ result.status === 'Terverifikasi' ? 'Selesai ✓' : 'Menunggu' }}
               </span>
             </div>
