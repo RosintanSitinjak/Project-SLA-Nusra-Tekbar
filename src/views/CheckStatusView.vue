@@ -111,7 +111,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+  <div class="w-full max-w-3xl mx-auto px-3.5 sm:px-6 py-6 sm:py-12 space-y-6 sm:space-y-8">
     <!-- Header -->
     <div class="text-center space-y-2">
       <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">
@@ -126,10 +126,10 @@ onMounted(() => {
     </div>
 
     <!-- Form Pencarian 2 Kunci (Nomor Pendaftaran + Tanggal Lahir) -->
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-7 space-y-4">
       <form @submit.prevent="handleSearch" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
+          <div class="min-w-0">
             <label for="reg-number" class="block text-xs font-bold text-slate-700 mb-1.5">
               Nomor Pendaftaran *
             </label>
@@ -140,12 +140,12 @@ onMounted(() => {
                 v-model="queryNumber"
                 type="text"
                 placeholder="Contoh: SLAN-2026-0001"
-                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base font-bold uppercase tracking-wider focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+                class="w-full min-w-0 pl-10 pr-3 py-3 rounded-xl border border-slate-300 text-sm sm:text-base font-bold uppercase tracking-wider focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
               />
             </div>
           </div>
 
-          <div>
+          <div class="min-w-0">
             <label for="birth-date" class="block text-xs font-bold text-slate-700 mb-1.5">
               Tanggal Lahir Calon Murid *
             </label>
@@ -155,7 +155,7 @@ onMounted(() => {
                 id="birth-date"
                 v-model="queryBirthDate"
                 type="date"
-                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base font-semibold focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
+                class="w-full min-w-0 pl-10 pr-3 py-3 rounded-xl border border-slate-300 text-sm sm:text-base font-semibold focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 outline-none"
               />
             </div>
           </div>
@@ -212,19 +212,21 @@ onMounted(() => {
       class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden"
     >
       <!-- Header Status -->
-      <div class="bg-navy-900 text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div class="bg-navy-900 text-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div class="min-w-0">
           <div class="text-xs text-slate-300 font-semibold uppercase tracking-wider">
             Nomor Pendaftaran
           </div>
-          <div class="text-2xl font-extrabold tracking-wider text-amber-400 mt-0.5">
+          <div class="text-xl sm:text-2xl font-extrabold tracking-wider text-amber-400 mt-0.5 break-all">
             {{ result.registration_number }}
           </div>
         </div>
-        <StatusBadge :status="result.status" />
+        <div class="self-start sm:self-auto shrink-0">
+          <StatusBadge :status="result.status" />
+        </div>
       </div>
 
-      <div class="p-6 sm:p-8 space-y-6">
+      <div class="p-4 sm:p-8 space-y-5 sm:space-y-6">
         <!-- Info Ringkas (Aman Privasi) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-2xl p-4 border border-slate-100 text-sm">
           <div>

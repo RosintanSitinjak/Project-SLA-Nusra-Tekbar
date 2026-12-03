@@ -51,7 +51,7 @@ provide('refreshSiteProfile', refreshSiteProfile)
   </div>
 
   <!-- Mode Website Publik -->
-  <div v-else class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+  <div v-else class="min-h-screen w-full overflow-x-clip flex flex-col bg-slate-50 text-slate-800">
     <!-- Banner kecil saat Mode Hemat Data (F6) aktif -->
     <div
       v-if="dataSaver"
@@ -72,7 +72,7 @@ provide('refreshSiteProfile', refreshSiteProfile)
 
     <Navbar />
 
-    <main class="flex-1">
+    <main class="flex-1 w-full min-w-0">
       <RouterView />
     </main>
 
